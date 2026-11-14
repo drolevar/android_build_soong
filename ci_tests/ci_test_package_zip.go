@@ -298,8 +298,8 @@ func extendBuilderCommand(ctx android.ModuleContext, m android.ModuleProxy, buil
 			continue
 		}
 
-		f := strings.TrimPrefix(installedFile.String(), productOut+"/")
-		if strings.HasPrefix(f, "out") {
+		f, inProductOut := relativeProductInstallPath(installedFile.String(), productOut)
+		if !inProductOut {
 			continue
 		}
 		if strings.HasPrefix(f, "system/") {
