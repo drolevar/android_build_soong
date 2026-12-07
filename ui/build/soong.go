@@ -230,6 +230,9 @@ func (pb PrimaryBuilderFactory) primaryBuilderInvocation(config Config) bootstra
 		// https://github.com/golang/proposal/blob/master/design/24543-non-cooperative-preemption.md
 		invocationEnv["GODEBUG"] = "asyncpreemptoff=1"
 	}
+	if memLimit := os.Getenv("SOONG_GOMEMLIMIT"); isSafeGoMemLimit(memLimit) {
+		invocationEnv["GOMEMLIMIT"] = memLimit
+	}
 
 	var allArgs []string
 	allArgs = append(allArgs, pb.specificArgs...)
@@ -256,6 +259,24 @@ func (pb PrimaryBuilderFactory) primaryBuilderInvocation(config Config) bootstra
 		Console: os.Getenv("SOONG_UNBUFFERED_OUTPUT") == "1",
 		Env:     invocationEnv,
 	}
+}
+
+// isSafeGoMemLimit checks that v is a simple Go GOMEMLIMIT literal (e.g. "14GiB"
+// or byte count) safe to embed unquoted in bootstrap.ninja's `env -i` rule.
+func isSafeGoMemLimit(v string) bool {
+	if len(v) == 0 || len(v) > 32 || v[0] < '0' || v[0] > '9' {
+		return false
+	}
+	for i := 0; i < len(v); i++ {
+		c := v[i]
+		isDigit := c >= '0' && c <= '9'
+		isUpper := c >= 'A' && c <= 'Z'
+		isLower := c >= 'a' && c <= 'z'
+		if !isDigit && !isUpper && !isLower {
+			return false
+		}
+	}
+	return true
 }
 
 // bootstrapEpochCleanup deletes files used by bootstrap during incremental builds across
